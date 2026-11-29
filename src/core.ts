@@ -509,24 +509,25 @@ export function remember(agent: string, lessons: string[] | undefined, source: s
 
 /** An agent's memory.md reaches its prompt through readTail(…, 8000) in runner.ts, so a longer file loses its oldest
  *  lessons without a trace. It used to be trimmed by hand on every evolve run: lead and rust-maintainer grew by 30–70 KB
- *  a day (T-10957, T-11568, T-11791). Over AGENT_MEMORY_BUDGET bytes (bytes, not characters: CJK lessons are 3 bytes
- *  each) the oldest "- " entries move verbatim to memory-archive-<date>[-n].md next to it until the file is back under
- *  AGENT_MEMORY_KEEP; headings and any other lines stay. Archive files hold < 150 lines each, like the hand-made ones. */
+ *  a day (T-10957, T-11568, T-11791). Over AGENT_MEMORY_BUDGET characters the oldest "- " entries move verbatim to
+ *  memory-archive-<date>[-n].md next to it until the file is back under AGENT_MEMORY_KEEP; headings and any other lines
+ *  stay. Archive files hold < 150 lines each, like the hand-made ones. Sizes are characters (String length), the unit
+ *  readTail cuts by: counted in UTF-8 bytes a CJK lesson weighs 3 and the file was cut to about a third of what the
+ *  prompt shows. */
 export const AGENT_MEMORY_BUDGET = 7500;
 export const AGENT_MEMORY_KEEP = 6000;
 const ARCHIVE_LINES = 140;
 
 export function archiveAgentMemory(f: string, source: string): string[] {
-  const bytes = (s: string) => Buffer.byteLength(s);
   const text = readFileSync(f, "utf8");
-  if (bytes(text) <= AGENT_MEMORY_BUDGET) return [];
+  if (text.length <= AGENT_MEMORY_BUDGET) return [];
   const lines = text.split("\n");
   const moved = new Set<number>();
-  let size = bytes(text);
+  let size = text.length;
   for (let i = 0; i < lines.length && size > AGENT_MEMORY_KEEP; i++) {
     if (!lines[i].startsWith("- ")) continue;
     moved.add(i);
-    size -= bytes(lines[i]) + 1;
+    size -= lines[i].length + 1;
   }
   if (!moved.size) return [];
   const old = lines.filter((_, i) => moved.has(i));

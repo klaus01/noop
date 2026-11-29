@@ -889,7 +889,8 @@ test("agent memory over budget moves its oldest entries verbatim to a dated arch
   writeFileSync(f, `# archive-test memory\n\n## standing rule\nkeep me\n\n${entries.join("\n")}\n`);
   remember("archive-test", ["newest lesson"], "T-9");
   const kept = readFileSync(f, "utf8");
-  expect(Buffer.byteLength(kept)).toBeLessThanOrEqual(AGENT_MEMORY_KEEP);
+  expect(kept.length).toBeLessThanOrEqual(AGENT_MEMORY_KEEP); // characters, the unit readTail cuts the prompt by
+  expect(kept.length).toBeGreaterThan(AGENT_MEMORY_KEEP - 100); // cut to the keep size, not to a third of it
   expect(kept).toContain("## standing rule\nkeep me"); // non-entry lines stay
   expect(kept).toContain("- newest lesson _(T-9");
   expect(kept).toContain(entries[399]);
@@ -903,7 +904,7 @@ test("agent memory over budget moves its oldest entries verbatim to a dated arch
   // under budget: untouched
   writeFileSync(f, "# small\n\n- one\n");
   remember("archive-test", ["two"], "T-10");
-  expect(Buffer.byteLength(readFileSync(f, "utf8"))).toBeLessThan(AGENT_MEMORY_BUDGET);
+  expect(readFileSync(f, "utf8").length).toBeLessThan(AGENT_MEMORY_BUDGET);
   expect(readFileSync(f, "utf8")).toContain("- one\n- two");
   rmSync(dir, { recursive: true, force: true });
 });
